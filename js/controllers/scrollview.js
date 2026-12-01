@@ -41,7 +41,8 @@ export default class ScrollView {
 		// when/if the scroll view is deactivated
 		this.slideHTMLBeforeActivation = this.Reveal.getSlidesElement().innerHTML;
 
-		const horizontalSlides = queryAll( this.Reveal.getRevealElement(), HORIZONTAL_SLIDES_SELECTOR );
+		// Keep the original stacks so their data-state still applies after we move the slides.
+		this.horizontalSlides = queryAll( this.Reveal.getRevealElement(), HORIZONTAL_SLIDES_SELECTOR );
 		const horizontalBackgrounds = queryAll( this.Reveal.getRevealElement(), HORIZONTAL_BACKGROUNDS_SELECTOR );
 
 		this.viewportElement.classList.add( 'loading-scroll-mode', 'reveal-scroll' );
@@ -54,7 +55,7 @@ export default class ScrollView {
 		}
 
 		const pageElements = [];
-		const pageContainer = horizontalSlides[0].parentNode;
+		const pageContainer = this.horizontalSlides[0].parentNode;
 
 		let previousSlide;
 
@@ -122,7 +123,7 @@ export default class ScrollView {
 		}
 
 		// Slide and slide background layout
-		horizontalSlides.forEach( ( horizontalSlide, h ) => {
+		this.horizontalSlides.forEach( ( horizontalSlide, h ) => {
 
 			if( this.Reveal.isVerticalStack( horizontalSlide ) ) {
 				horizontalSlide.querySelectorAll( 'section' ).forEach( ( verticalSlide, v ) => {
@@ -186,6 +187,7 @@ export default class ScrollView {
 		this.Reveal.setState( stateBeforeDeactivation );
 
 		this.slideHTMLBeforeActivation = null;
+		this.horizontalSlides = null;
 
 	}
 
@@ -833,7 +835,7 @@ export default class ScrollView {
 				backgroundElement.classList.add( 'present' );
 			}
 
-			this.Reveal.setCurrentScrollPage( slideElement, indexh, indexv );
+			this.Reveal.setCurrentScrollPage( slideElement, indexh, indexv, this.horizontalSlides[indexh] );
 			this.Reveal.backgrounds.bubbleSlideContrastClassToElement( slideElement, this.viewportElement );
 
 			// If this page is part of an auto-animation there will be one

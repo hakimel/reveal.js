@@ -71,10 +71,8 @@ export default function( revealElement, options ) {
 			hasNavigatedVertically: false
 		},
 
-		// Slides may have a data-state attribute which we pick up and apply
-		// as a class to the body. This list contains the combined state of
-		// all current slides.
-		state = [],
+		// Names from data-state on the current slide and its stack
+		slideStates = new Set(),
 
 		// The current scale of the presentation (see width/height config)
 		scale = 1,
@@ -1305,12 +1303,6 @@ export default function( revealElement, options ) {
 			setPreviousVerticalIndex( previousSlide.parentNode, indexv );
 		}
 
-		// Remember the state before this slide
-		const stateBefore = state.concat();
-
-		// Reset the state array
-		state.length = 0;
-
 		let indexhBefore = indexh || 0,
 			indexvBefore = indexv || 0;
 
@@ -1387,27 +1379,7 @@ export default function( revealElement, options ) {
 			}
 		}
 
-		// Apply the new state
-		stateLoop: for( let i = 0, len = state.length; i < len; i++ ) {
-			// Check if this state existed on the previous slide. If it
-			// did, we will avoid adding it repeatedly
-			for( let j = 0; j < stateBefore.length; j++ ) {
-				if( stateBefore[j] === state[i] ) {
-					stateBefore.splice( j, 1 );
-					continue stateLoop;
-				}
-			}
-
-			dom.viewport.classList.add( state[i] );
-
-			// Dispatch custom event matching the state's name
-			dispatchEvent({ type: state[i] });
-		}
-
-		// Clean up the remains of the previous state
-		while( stateBefore.length ) {
-			dom.viewport.classList.remove( stateBefore.pop() );
-		}
+		updateSlideStates( currentHorizontalSlide, currentSlide );
 
 		if( slideChanged ) {
 			slideContent.afterSlideChanged();
@@ -1476,14 +1448,38 @@ export default function( revealElement, options ) {
 	}
 
 	/**
+	 * Reflects the active slide and its stack's data-state names on the viewport.
+	 */
+	function updateSlideStates( horizontalSlide, slide ) {
+
+		const statesBefore = slideStates;
+		const names = [ horizontalSlide, slide ].map( element => element.getAttribute( 'data-state' ) || '' );
+		slideStates = new Set( names.join( ' ' ).match( /\S+/g ) || [] );
+
+		slideStates.forEach( name => {
+			if( !statesBefore.has( name ) ) {
+				dom.viewport.classList.add( name );
+				dispatchEvent({ type: name });
+			}
+		});
+
+		statesBefore.forEach( name => {
+			if( !slideStates.has( name ) ) dom.viewport.classList.remove( name );
+		});
+
+	}
+
+	/**
 	 * Called anytime a new slide should be activated while in the scroll
 	 * view. The active slide is the page that occupies the most space in
 	 * the scrollable viewport.
 	 *
-	 * @param {number} pageIndex
 	 * @param {HTMLElement} slideElement
+	 * @param {number} h
+	 * @param {number} v
+	 * @param {HTMLElement} horizontalSlide The original slide or stack before scroll layout
 	 */
-	function setCurrentScrollPage( slideElement, h, v ) {
+	function setCurrentScrollPage( slideElement, h, v, horizontalSlide = slideElement ) {
 
 		let indexhBefore = indexh || 0;
 
@@ -1494,6 +1490,7 @@ export default function( revealElement, options ) {
 
 		previousSlide = currentSlide;
 		currentSlide = slideElement;
+		updateSlideStates( horizontalSlide, currentSlide );
 
 		if( currentSlide && previousSlide ) {
 			if( config.autoAnimate && shouldAutoAnimateBetween( previousSlide, currentSlide, indexhBefore, indexv ) ) {
@@ -1788,13 +1785,6 @@ export default function( revealElement, options ) {
 					type: 'visible',
 					bubbles: false
 				});
-			}
-
-			// If this slide has a state associated with it, add it
-			// onto the current state of the deck
-			let slideState = slide.getAttribute( 'data-state' );
-			if( slideState ) {
-				state = state.concat( slideState.split( ' ' ) );
 			}
 
 		}
