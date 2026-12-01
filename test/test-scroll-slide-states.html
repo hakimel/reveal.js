@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+
+	<head>
+		<meta charset="utf-8">
+
+		<title>reveal.js - Test Scroll Slide States</title>
+	</head>
+
+	<body style="overflow: auto;">
+
+		<div id="qunit"></div>
+		<div id="qunit-fixture"></div>
+
+		<div class="reveal" style="opacity: 0; pointer-events: none;">
+
+			<div class="slides">
+				<section data-state="first-state">First slide</section>
+				<section data-state="stack-state">
+					<section data-state="second-state">Second slide</section>
+					<section>Third slide</section>
+				</section>
+			</div>
+
+		</div>
+
+		<script type="module">
+			import 'reveal.css';
+			import 'qunit/qunit/qunit.css';
+			import QUnit from 'qunit';
+			import Reveal from 'reveal.js';
+
+			QUnit.module( 'Scroll View' );
+
+			QUnit.test( 'Applies the current slide and stack states to the viewport', async assert => {
+				await Reveal.initialize({ view: 'scroll' });
+				const viewport = Reveal.getViewportElement();
+				const scrollToPage = page => new Promise( resolve => {
+					Reveal.getRevealElement().addEventListener( 'slidechanged', resolve, { once: true } );
+					viewport.scrollTop = page * viewport.clientHeight;
+				});
+				let stackEvents = 0;
+				const onStack = () => stackEvents++;
+				Reveal.on( 'stack-state', onStack );
+
+				assert.ok( viewport.classList.contains( 'first-state' ), 'Initial slide state' );
+				await scrollToPage( 1 );
+				assert.notOk( viewport.classList.contains( 'first-state' ), 'Previous state removed' );
+				assert.ok( viewport.classList.contains( 'stack-state' ), 'Stack state applied' );
+				assert.ok( viewport.classList.contains( 'second-state' ), 'Child state applied' );
+				await scrollToPage( 2 );
+				assert.notOk( viewport.classList.contains( 'second-state' ), 'Child state removed' );
+				assert.ok( viewport.classList.contains( 'stack-state' ), 'Stack state retained' );
+				assert.strictEqual( stackEvents, 1, 'Shared state event fired only once' );
+				await scrollToPage( 0 );
+				assert.notOk( viewport.classList.contains( 'stack-state' ), 'Stack state removed' );
+
+				Reveal.off( 'stack-state', onStack );
+			});
+		</script>
+
+	</body>
+</html>
