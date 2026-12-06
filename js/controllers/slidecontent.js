@@ -627,7 +627,7 @@ export default class SlideContent {
 	}
 
 	/**
-	 * Shows a manual button in situations where autoamtic media playback
+	 * Shows a manual button in situations where automatic media playback
 	 * is not allowed by the browser.
 	 */
 	showPlayOrUnmuteButton() {
