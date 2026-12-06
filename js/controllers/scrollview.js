@@ -798,7 +798,7 @@ export default class ScrollView {
 	}
 
 	/**
-	 * Restores the scroll position when a deck is reloader.
+	 * Restores the scroll position when a deck is reloaded.
 	 */
 	restoreScrollPosition() {
 
