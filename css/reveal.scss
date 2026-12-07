@@ -750,8 +750,8 @@ $controlsArrowAngleActive: 36deg;
 
 .reveal .slides > section:empty,
 .reveal .slides > section > section:empty,
-.reveal .slides > section[data-background-interactive],
-.reveal .slides > section > section[data-background-interactive] {
+.reveal .slides > section[data-background-interactive]:not([data-background-interactive="false"]),
+.reveal .slides > section > section[data-background-interactive]:not([data-background-interactive="false"]) {
 	pointer-events: none;
 }
 
