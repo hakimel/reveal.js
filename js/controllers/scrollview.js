@@ -3,7 +3,7 @@ import { queryAll } from '../utils/util'
 
 const HIDE_SCROLLBAR_TIMEOUT = 500;
 const MAX_PROGRESS_SPACING = 4;
-const MIN_PROGRESS_SEGMENT_HEIGHT = 6;
+const MIN_PROGRESS_SEGMENT_HEIGHT = 1;
 const MIN_PLAYHEAD_HEIGHT = 8;
 
 /**
@@ -583,7 +583,9 @@ export default class ScrollView {
 
 		this.progressBarPlayhead.style.height = this.playheadHeight - spacing + 'px';
 
-		// Don't show individual segments if they're too small
+		// Don't show individual segments if they'd be less than one
+		// pixel tall (invisible). Segments of 1px and above are drawn,
+		// however thin, so long scroll-view decks still get a scrollbar.
 		if( progressSegmentHeight > MIN_PROGRESS_SEGMENT_HEIGHT ) {
 
 			this.slideTriggers.forEach( slideTrigger => {
