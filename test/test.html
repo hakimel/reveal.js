@@ -629,6 +629,21 @@
 					assert.strictEqual( Reveal.getIndices().h, 3, 'right arrow skips fragments when alt key is pressed' );
 				});
 
+				QUnit.test( 'Help overlay opens with question mark on AZERTY keyboards', function( assert ) {
+
+					// On AZERTY layouts '?' is Shift + comma (keyCode 188)
+					Reveal.toggleHelp( false );
+					triggerKeyboardEvent({ keyCode: 188, key: '?', shiftKey: true });
+					assert.ok( Reveal.isOverlayOpen(), 'shift + comma (?) opens the help overlay' );
+					Reveal.toggleHelp( false );
+
+					// Shift + comma on a US layout types '<', not '?',
+					// and must not open the help overlay
+					triggerKeyboardEvent({ keyCode: 188, key: '<', shiftKey: true });
+					assert.notOk( Reveal.isOverlayOpen(), 'shift + comma without ? does not open the help overlay' );
+
+				} );
+
 				// ---------------------------------------------------------------
 				// JUMP-TO-SLIDE TESTS
 

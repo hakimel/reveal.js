@@ -167,7 +167,7 @@ export default class Keyboard {
 		let activeElementIsNotes = document.activeElement && document.activeElement.className && /speaker-notes/i.test( document.activeElement.className);
 
 		// Whitelist certain modifiers for slide navigation shortcuts
-		let keyCodeUsesModifier = [32, 37, 38, 39, 40, 63, 78, 80, 191].indexOf( event.keyCode ) !== -1;
+		let keyCodeUsesModifier = [32, 37, 38, 39, 40, 63, 78, 80, 188, 191].indexOf( event.keyCode ) !== -1;
 
 		// Prevent all other events when a modifier is pressed
 		let unusedModifier = 	!( keyCodeUsesModifier && event.shiftKey || event.altKey ) &&
@@ -372,7 +372,10 @@ export default class Keyboard {
 				this.Reveal.closeOverlay();
 			}
 			// ?
-			else if( ( keyCode === 63 || keyCode === 191 ) && event.shiftKey ) {
+			// Matches by event.key as well as keyCode so that layouts
+			// where '?' is Shift + comma (e.g. AZERTY, keyCode 188)
+			// can open the help overlay too.
+			else if( ( keyCode === 63 || keyCode === 191 ) && event.shiftKey || event.key === '?' ) {
 				this.Reveal.toggleHelp();
 			}
 			// F1
