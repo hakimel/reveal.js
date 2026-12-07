@@ -26,23 +26,28 @@ export default class Pointer {
 	 */
 	configure( config, oldConfig ) {
 
+		// Listeners are attached to this presentation's own element, not
+		// the document, so that mouse input over one embedded presentation
+		// does not navigate or wake the cursor of another one on the page.
+		let element = this.Reveal.getRevealElement();
+
 		if( config.mouseWheel ) {
-			document.addEventListener( 'wheel', this.onDocumentMouseScroll, false );
+			element.addEventListener( 'wheel', this.onDocumentMouseScroll, false );
 		}
 		else {
-			document.removeEventListener( 'wheel', this.onDocumentMouseScroll, false );
+			element.removeEventListener( 'wheel', this.onDocumentMouseScroll, false );
 		}
 
 		// Auto-hide the mouse pointer when its inactive
 		if( config.hideInactiveCursor ) {
-			document.addEventListener( 'mousemove', this.onDocumentCursorActive, false );
-			document.addEventListener( 'mousedown', this.onDocumentCursorActive, false );
+			element.addEventListener( 'mousemove', this.onDocumentCursorActive, false );
+			element.addEventListener( 'mousedown', this.onDocumentCursorActive, false );
 		}
 		else {
 			this.showCursor();
 
-			document.removeEventListener( 'mousemove', this.onDocumentCursorActive, false );
-			document.removeEventListener( 'mousedown', this.onDocumentCursorActive, false );
+			element.removeEventListener( 'mousemove', this.onDocumentCursorActive, false );
+			element.removeEventListener( 'mousedown', this.onDocumentCursorActive, false );
 		}
 
 	}
@@ -77,9 +82,11 @@ export default class Pointer {
 
 		this.showCursor();
 
-		document.removeEventListener( 'wheel', this.onDocumentMouseScroll, false );
-		document.removeEventListener( 'mousemove', this.onDocumentCursorActive, false );
-		document.removeEventListener( 'mousedown', this.onDocumentCursorActive, false );
+		let element = this.Reveal.getRevealElement();
+
+		element.removeEventListener( 'wheel', this.onDocumentMouseScroll, false );
+		element.removeEventListener( 'mousemove', this.onDocumentCursorActive, false );
+		element.removeEventListener( 'mousedown', this.onDocumentCursorActive, false );
 
 	}
 

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+
+	<head>
+		<meta charset="utf-8">
+
+		<title>reveal.js - Test Pointer</title>
+	</head>
+
+	<body style="overflow: auto;">
+
+		<div id="qunit"></div>
+		<div id="qunit-fixture"></div>
+
+		<div class="deck1">
+			<div class="reveal" style="display: none;">
+				<div class="slides">
+					<section>1.1</section>
+					<section>1.2</section>
+					<section>1.3</section>
+				</div>
+			</div>
+		</div>
+
+		<div class="deck2">
+			<div class="reveal" style="display: none;">
+				<div class="slides">
+					<section>2.1</section>
+					<section>2.2</section>
+					<section>2.3</section>
+				</div>
+			</div>
+		</div>
+
+		<script type="module">
+			import 'reveal.css';
+			import 'qunit/qunit/qunit.css';
+			import QUnit from 'qunit';
+			import Reveal from 'reveal.js';
+
+			QUnit.config.testTimeout = 30000;
+			QUnit.module( 'Pointer scoping' );
+
+			let r1 = new Reveal( document.querySelector( '.deck1 .reveal' ), {
+				embedded: true,
+				mouseWheel: true,
+				hideInactiveCursor: false
+			} );
+			r1.initialize();
+
+			let r2 = new Reveal( document.querySelector( '.deck2 .reveal' ), {
+				embedded: true,
+				mouseWheel: true,
+				hideInactiveCursor: false
+			} );
+			r2.initialize();
+
+			function wheelEvent() {
+				// A wheel event scrolling "down" (next slide). The handler
+				// reads event.detail || -event.wheelDelta, so set wheelDelta.
+				let event = new Event( 'wheel', { bubbles: true, cancelable: true } );
+				event.wheelDelta = -120;
+				return event;
+			}
+
+			QUnit.test( 'Wheel over one presentation does not navigate the other', function( assert ) {
+
+				let done = assert.async();
+
+				r1.slide( 0 );
+				r2.slide( 0 );
+
+				document.querySelector( '.deck2 .reveal' ).dispatchEvent( wheelEvent() );
+
+				assert.strictEqual( r2.getIndices().h, 1, 'deck2 navigated to slide 2' );
+				assert.strictEqual( r1.getIndices().h, 0, 'deck1 stayed on slide 1' );
+
+				// The wheel handler throttles to one navigation per second,
+				// so wait before the next wheel event.
+				setTimeout( done, 1200 );
+
+			} );
+
+			QUnit.test( 'Wheel outside any presentation navigates neither', function( assert ) {
+
+				let done = assert.async();
+
+				r1.slide( 0 );
+				r2.slide( 0 );
+
+				setTimeout( function() {
+					document.body.dispatchEvent( wheelEvent() );
+
+					assert.strictEqual( r1.getIndices().h, 0, 'deck1 stayed on slide 1' );
+					assert.strictEqual( r2.getIndices().h, 0, 'deck2 stayed on slide 1' );
+
+					done();
+				}, 1200 );
+
+			} );
+
+		</script>
+		<script>
+			QUnit.test( 'Reveal does not leak to window', function( assert ) {
+				assert.strictEqual( window.Reveal, undefined );
+			});
+		</script>
+
+	</body>
+</html>
