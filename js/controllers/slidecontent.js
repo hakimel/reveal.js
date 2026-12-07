@@ -312,6 +312,55 @@ export default class SlideContent {
 	}
 
 	/**
+	 * Returns true if the given element is visible inside its
+	 * fragment ancestors, if any.
+	 *
+	 * Fragment visibility can't be read off the `.visible` class
+	 * alone: `fade-out` fragments start out visible and are hidden
+	 * once they gain `.visible`, `fade-in-then-out` and
+	 * `current-visible` fragments only show while they are the
+	 * `.current-fragment`, and `semi-fade-out`, `strike` and
+	 * `highlight-*` fragments are visible in both states.
+	 *
+	 * @param {HTMLElement} element
+	 */
+	isVisibleWithinFragments( element ) {
+
+		let fragment = closest( element, '.fragment' );
+
+		while( fragment ) {
+
+			if( fragment.classList.contains( 'fade-out' ) ) {
+				// Visible by default, hidden once stepped to
+				if( fragment.classList.contains( 'visible' ) ) return false;
+			}
+			else if( fragment.classList.contains( 'fade-in-then-out' ) || fragment.classList.contains( 'current-visible' ) ) {
+				// Only visible while current
+				if( !fragment.classList.contains( 'current-fragment' ) ) return false;
+			}
+			else if( fragment.classList.contains( 'semi-fade-out' )
+				|| fragment.classList.contains( 'strike' )
+				|| fragment.classList.contains( 'highlight-red' )
+				|| fragment.classList.contains( 'highlight-current-red' )
+				|| fragment.classList.contains( 'highlight-green' )
+				|| fragment.classList.contains( 'highlight-current-green' )
+				|| fragment.classList.contains( 'highlight-blue' )
+				|| fragment.classList.contains( 'highlight-current-blue' ) ) {
+				// Visible in both states, nothing to check
+			}
+			else if( !fragment.classList.contains( 'visible' ) ) {
+				return false;
+			}
+
+			fragment = closest( fragment.parentElement, '.fragment' );
+
+		}
+
+		return true;
+
+	}
+
+	/**
 	 * Start playback of any embedded content inside of
 	 * the given element.
 	 *
@@ -332,7 +381,7 @@ export default class SlideContent {
 
 			// HTML5 media elements
 			queryAll( element, 'video, audio' ).forEach( el => {
-				if( closest( el, '.fragment' ) && !closest( el, '.fragment.visible' ) ) {
+				if( !this.isVisibleWithinFragments( el ) ) {
 					return;
 				}
 
@@ -376,7 +425,7 @@ export default class SlideContent {
 
 				// Normal iframes
 				queryAll( element, 'iframe[src]' ).forEach( el => {
-					if( closest( el, '.fragment' ) && !closest( el, '.fragment.visible' ) ) {
+					if( !this.isVisibleWithinFragments( el ) ) {
 						return;
 					}
 
@@ -385,7 +434,7 @@ export default class SlideContent {
 
 				// Lazy loading iframes
 				queryAll( element, 'iframe[data-src]' ).forEach( el => {
-					if( closest( el, '.fragment' ) && !closest( el, '.fragment.visible' ) ) {
+					if( !this.isVisibleWithinFragments( el ) ) {
 						return;
 					}
 
@@ -447,7 +496,9 @@ export default class SlideContent {
 		let isAttachedToDOM = !!closest( event.target, 'html' ),
 			isVisible  		= !!closest( event.target, '.present' );
 
-		if( isAttachedToDOM && isVisible ) {
+		// The media may have finished loading after its fragment
+		// was stepped past, so fragment visibility is re-checked here
+		if( isAttachedToDOM && isVisible && this.isVisibleWithinFragments( event.target ) ) {
 			// Don't restart if media is already playing
 			if( event.target.paused || event.target.ended ) {
 				event.target.currentTime = 0;

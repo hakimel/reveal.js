@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+
+	<head>
+		<meta charset="utf-8">
+
+		<title>reveal.js - Test Autoplay</title>
+	</head>
+
+	<body style="overflow: auto;">
+
+		<div id="qunit"></div>
+		<div id="qunit-fixture"></div>
+
+		<div class="reveal" style="display: none;">
+
+			<div class="slides">
+
+				<section>1</section>
+				<section>
+					<video class="autoplay-plain" data-autoplay muted></video>
+					<video class="autoplay-fade-out fragment fade-out" data-autoplay muted></video>
+					<video class="autoplay-hidden fragment" data-autoplay muted></video>
+					<video class="autoplay-fade-in-then-out fragment fade-in-then-out" data-autoplay muted></video>
+				</section>
+				<section>3</section>
+
+			</div>
+
+		</div>
+
+		<script type="module">
+			import 'reveal.css';
+			import 'qunit/qunit/qunit.css';
+			import QUnit from 'qunit';
+			import Reveal from 'reveal.js';
+
+			QUnit.config.testTimeout = 30000;
+
+			Reveal.initialize().then( function() {
+
+				var played = {};
+				document.querySelectorAll( 'video' ).forEach( function( video ) {
+					played[ video.className ] = 0;
+					// Pretend the media is loaded so playback starts at once
+					Object.defineProperty( video, 'readyState', { value: 3 } );
+					video.play = function() {
+						played[ video.className ]++;
+						return Promise.resolve();
+					};
+				} );
+
+				QUnit.module( 'Autoplay' );
+
+				QUnit.test( 'data-autoplay in fragments', function( assert ) {
+
+					Reveal.slide( 1 );
+					assert.strictEqual( played['autoplay-plain'], 1, 'plain video autoplays when its slide is shown' );
+					assert.strictEqual( played['autoplay-fade-out fragment fade-out'], 1, 'fade-out fragment starts visible, so it autoplays' );
+					assert.strictEqual( played['autoplay-hidden fragment'], 0, 'hidden fragment does not autoplay' );
+					assert.strictEqual( played['autoplay-fade-in-then-out fragment fade-in-then-out'], 0, 'fade-in-then-out fragment is not current, so it does not autoplay' );
+
+					// Step to the fade-out fragment: it gains .visible and hides
+					Reveal.next();
+
+					// Move past the slide and back: fragments of a past slide
+					// are all given .visible, so the stepped-past fade-out
+					// fragment is hidden and must not replay
+					Reveal.slide( 2 );
+					Reveal.slide( 1 );
+					assert.strictEqual( played['autoplay-fade-out fragment fade-out'], 1, 'stepped-past fade-out fragment does not replay' );
+
+				} );
+
+			} );
+		</script>
+
+	</body>
+</html>
