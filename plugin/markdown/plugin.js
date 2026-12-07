@@ -15,6 +15,212 @@ const DEFAULT_SLIDE_SEPARATOR = '\r?\n---\r?\n',
 
 const SCRIPT_END_PLACEHOLDER = '__SCRIPT_END__';
 
+// Math spans ($...$, $$...$$, \(...\), \[...\]) must reach the
+// math plugin untouched. Marked would otherwise strip the
+// backslashes that LaTeX needs, so that $\,1\mathrm{J}$ comes
+// out as a comma (#3813), $\{ x \}$ comes out as { x } (#3809)
+// and \\ line breaks in aligned blocks collapse to a single
+// backslash. Extract math spans before parsing and restore
+// them afterwards, so marked only ever sees an inert word.
+const MATH_PLACEHOLDER_PREFIX = 'RevealMathPlaceholder';
+
+/**
+ * True when the character at `index` is escaped by an odd
+ * number of preceding backslashes.
+ */
+function isEscaped( text, index ) {
+
+	let backslashes = 0;
+	for( let i = index - 1; i >= 0 && text[i] === '\\'; i-- ) backslashes++;
+	return backslashes % 2 === 1;
+
+}
+
+/**
+ * Pulls math spans out of a markdown string, replacing each
+ * with a placeholder word that marked passes through
+ * unchanged. Math inside fenced code blocks and inline code
+ * spans is left alone so it keeps rendering as literal code.
+ * Returns the redacted text, the extracted spans in order and
+ * the placeholder prefix used (chosen to not occur in the input).
+ */
+function extractMathSpans( markdown ) {
+
+	let placeholderBase = MATH_PLACEHOLDER_PREFIX;
+	while( markdown.includes( placeholderBase ) ) placeholderBase += 'X';
+
+	const mathSpans = [];
+	let output = '';
+	let i = 0;
+	const length = markdown.length;
+
+	let fenceChar = null,
+		fenceLength = 0,
+		codeSpanTicks = 0;
+
+	const atLineStart = index => index === 0 || markdown[index - 1] === '\n';
+
+	// Returns the length of the run of `char` starting at `index`
+	const runLength = ( index, char ) => {
+		let end = index;
+		while( end < length && markdown[end] === char ) end++;
+		return end - index;
+	};
+
+	// Tries to extract a math span starting at `index` using the
+	// given delimiters. `singleLine` restricts the span to one
+	// line (inline math). Returns the index just past the span,
+	// or -1 when there is no valid span here.
+	const tryMath = ( index, left, right, singleLine ) => {
+		if( isEscaped( markdown, index ) ) return -1;
+		const contentStart = index + left.length;
+		let close = -1;
+		let searchFrom = contentStart;
+		while( true ) {
+			const found = markdown.indexOf( right, searchFrom );
+			if( found === -1 ) return -1;
+			if( singleLine && markdown.slice( contentStart, found ).includes( '\n' ) ) return -1;
+			if( isEscaped( markdown, found ) ) {
+				searchFrom = found + right.length;
+				continue;
+			}
+			close = found;
+			break;
+		}
+		const content = markdown.slice( contentStart, close );
+		if( content.trim().length === 0 ) return -1;
+		// Inline math must not start/end with whitespace and its
+		// closing $ must not be followed by a digit, so that
+		// prices like "$5 and $10" are not mistaken for math
+		if( singleLine ) {
+			if( /^\s|\s$/.test( content ) ) return -1;
+			if( /\d/.test( markdown[close + right.length] || '' ) ) return -1;
+		}
+		const placeholder = placeholderBase + mathSpans.length + 'X';
+		mathSpans.push( markdown.slice( index, close + right.length ) );
+		output += placeholder;
+		return close + right.length;
+	};
+
+	while( i < length ) {
+
+		// Fenced code blocks: copy whole lines verbatim, tracking
+		// open/close fences so math inside code stays literal
+		if( atLineStart( i ) && codeSpanTicks === 0 ) {
+			let j = i;
+			while( j < length && markdown[j] === ' ' && j - i < 4 ) j++;
+			const char = markdown[j];
+			if( ( char === '`' || char === '~' ) ) {
+				const ticks = runLength( j, char );
+				if( ticks >= 3 ) {
+					if( fenceChar === null ) {
+						fenceChar = char;
+						fenceLength = ticks;
+					}
+					else if( char === fenceChar && ticks >= fenceLength ) {
+						fenceChar = null;
+						fenceLength = 0;
+					}
+					const lineEnd = markdown.indexOf( '\n', j );
+					const end = lineEnd === -1 ? length : lineEnd + 1;
+					output += markdown.slice( i, end );
+					i = end;
+					continue;
+				}
+			}
+			if( fenceChar !== null ) {
+				const lineEnd = markdown.indexOf( '\n', i );
+				const end = lineEnd === -1 ? length : lineEnd + 1;
+				output += markdown.slice( i, end );
+				i = end;
+				continue;
+			}
+		}
+
+		if( fenceChar !== null ) {
+			output += markdown[i];
+			i++;
+			continue;
+		}
+
+		// Inline code spans: copy verbatim until the matching
+		// run of backticks closes the span
+		if( markdown[i] === '`' ) {
+			const ticks = runLength( i, '`' );
+			if( codeSpanTicks === 0 ) {
+				codeSpanTicks = ticks;
+			}
+			else if( ticks === codeSpanTicks ) {
+				codeSpanTicks = 0;
+			}
+			output += markdown.slice( i, i + ticks );
+			i += ticks;
+			continue;
+		}
+
+		if( codeSpanTicks !== 0 ) {
+			output += markdown[i];
+			i++;
+			continue;
+		}
+
+		// Display math first ($$ has to come before $)
+		if( markdown.startsWith( '$$', i ) ) {
+			const next = tryMath( i, '$$', '$$', false );
+			if( next !== -1 ) {
+				i = next;
+				continue;
+			}
+		}
+		else if( markdown.startsWith( '\\[', i ) ) {
+			const next = tryMath( i, '\\[', '\\]', false );
+			if( next !== -1 ) {
+				i = next;
+				continue;
+			}
+		}
+		else if( markdown.startsWith( '\\(', i ) ) {
+			const next = tryMath( i, '\\(', '\\)', false );
+			if( next !== -1 ) {
+				i = next;
+				continue;
+			}
+		}
+		else if( markdown[i] === '$' ) {
+			const next = tryMath( i, '$', '$', true );
+			if( next !== -1 ) {
+				i = next;
+				continue;
+			}
+		}
+
+		output += markdown[i];
+		i++;
+
+	}
+
+	return { text: output, mathSpans, placeholderBase };
+
+}
+
+/**
+ * Puts the math spans extracted by extractMathSpans back
+ * into parsed HTML. The spans are HTML-escaped so that
+ * characters like < and & survive the innerHTML round trip
+ * and still reach the math plugin as the original text.
+ */
+function restoreMathSpans( html, mathSpans, placeholderBase ) {
+
+	let result = html;
+	mathSpans.forEach( ( math, index ) => {
+		const placeholder = placeholderBase + index + 'X';
+		const escaped = math.replace( /([&<>'"])/g, char => HTML_ESCAPE_MAP[char] );
+		result = result.split( placeholder ).join( escaped );
+	} );
+	return result;
+
+}
+
 // match an optional line number offset and highlight line numbers
 // [<line numbers>] or [<offset>: <line numbers>]
 const CODE_LINE_NUMBER_REGEX = /\[\s*((\d*):)?\s*([\s\d,|-]*)\]/;
@@ -110,6 +316,18 @@ const Plugin = () => {
 	}
 
 	/**
+	 * Parses markdown to HTML, shielding any math spans from
+	 * marked so their LaTeX backslashes survive (see #3813, #3809).
+	 */
+	function parseMarkdownPreservingMath( markdown ) {
+
+		const { text, mathSpans, placeholderBase } = extractMathSpans( markdown );
+		const html = markedInstance.parse( text );
+		return restoreMathSpans( html, mathSpans, placeholderBase );
+
+	}
+
+	/**
 	 * Helper function for constructing a markdown slide.
 	 */
 	function createMarkdownSlide( content, options ) {
@@ -119,7 +337,7 @@ const Plugin = () => {
 		const notesMatch = content.split( new RegExp( options.notesSeparator, 'mgi' ) );
 
 		if( notesMatch.length === 2 && markedInstance ) {
-			content = notesMatch[0] + '<aside class="notes">' + markedInstance.parse(notesMatch[1].trim()) + '</aside>';
+			content = notesMatch[0] + '<aside class="notes">' + parseMarkdownPreservingMath(notesMatch[1].trim()) + '</aside>';
 		}
 
 		// prevent script end tags in the content from interfering
@@ -398,7 +616,7 @@ const Plugin = () => {
 			const notes = section.querySelector( 'aside.notes' );
 			const markdown = getMarkdownFromSlide( section );
 
-			section.innerHTML = markedInstance ? markedInstance.parse( markdown ) : markdown;
+			section.innerHTML = markedInstance ? parseMarkdownPreservingMath( markdown ) : markdown;
 			addAttributes( 	section, section, null, section.getAttribute( 'data-element-attributes' ) ||
 							section.parentNode.getAttribute( 'data-element-attributes' ) ||
 							DEFAULT_ELEMENT_ATTRIBUTES_SEPARATOR,

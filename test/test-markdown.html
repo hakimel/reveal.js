@@ -356,6 +356,70 @@
 				}
 			} );
 
+			QUnit.test( 'Math in Markdown is passed through untouched (#3813, #3809)', async function( assert ) {
+				const cases = [
+					{
+						name: '#3813 inline thin space',
+						markdown: '## Energy\n\n$1\\,\\mathrm{J}$',
+						expected: '$1\\,\\mathrm{J}$'
+					},
+					{
+						name: '#3809 display braces',
+						markdown: '$$\n\\{ x \\}\n$$',
+						expected: '\\{ x \\}'
+					},
+					{
+						name: '#3813 aligned line breaks',
+						markdown: '$$\\begin{aligned}\n\\dot{x} &= \\sigma(y-x) \\\\\n\\dot{y} &= \\rho x - y - xz\n\\end{aligned} $$',
+						expected: '\\\\'
+					},
+					{
+						name: 'bracket delimiters',
+						markdown: 'Euler \\( e^{i\\pi} + 1 = 0 \\) and \\[ J(\\theta_0,\\theta_1) = \\sum_{i=0} \\]',
+						expected: '\\( e^{i\\pi} + 1 = 0 \\)'
+					},
+					{
+						name: 'math inside a heading',
+						markdown: '# Title $x$',
+						expected: '$x$'
+					},
+					{
+						name: 'dollar prices are not math',
+						markdown: 'It costs $5 and $10 in total',
+						expected: '$5 and $10'
+					},
+					{
+						name: 'math in code stays literal code',
+						markdown: 'Use `$x$` in code\n\n```\nprice is $100\n```\n\nAnd $y$ here',
+						expected: '$y$'
+					}
+				];
+				for( const { name, markdown, expected } of cases ) {
+					const root = document.createElement( 'div' );
+					root.innerHTML = '<section data-markdown><script type="text/template"></' + 'script></section>';
+					root.querySelector( 'script' ).textContent = markdown;
+					await Markdown().init( { getConfig: () => ({}), getRevealElement: () => root } );
+					const text = root.querySelector( 'section' ).textContent;
+					assert.true( text.includes( expected ), `${name}: expected ${JSON.stringify( expected )} in ${JSON.stringify( text )}` );
+				}
+				// The code cases above must not leak math into the code element
+				const root = document.createElement( 'div' );
+				root.innerHTML = '<section data-markdown><script type="text/template"></' + 'script></section>';
+				root.querySelector( 'script' ).textContent = 'Use `$x$` in code\n\n```\nprice is $100\n```\n\nAnd $y$ here';
+				await Markdown().init( { getConfig: () => ({}), getRevealElement: () => root } );
+				assert.strictEqual( root.querySelector( 'code' ).textContent, '$x$', 'inline code keeps the literal math text' );
+				assert.true( root.querySelector( 'pre' ).textContent.includes( '$100' ), 'fenced code keeps the literal dollar text' );
+
+				// Smartypants must not rewrite punctuation inside math
+				const smartRoot = document.createElement( 'div' );
+				smartRoot.innerHTML = '<section data-markdown><script type="text/template"></' + 'script></section>';
+				smartRoot.querySelector( 'script' ).textContent = 'The value $f(x) = "a"$ here and "quoted" text';
+				await Markdown().init( { getConfig: () => ( { markdown: { smartypants: true } } ), getRevealElement: () => smartRoot } );
+				const smartText = smartRoot.querySelector( 'section' ).textContent;
+				assert.true( smartText.includes( '"a"' ), `math keeps straight quotes under smartypants: ${JSON.stringify( smartText )}` );
+				assert.true( /[“”]/.test( smartText ), 'plain text still gets smart quotes' );
+			} );
+
 			let deck1 = new Reveal( document.querySelector( '.deck1' ), { plugins: [ Markdown ] })
 			deck1.addEventListener( 'ready', function() {
 

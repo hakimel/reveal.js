@@ -24,6 +24,47 @@ describe('Markdown', () => {
 		expect(section?.querySelector('p')).toHaveTextContent('A paragraph with markdown.');
 	});
 
+	it('passes LaTeX math through markdown untouched (#3813, #3809)', () => {
+		const { container } = render(
+			<Markdown>
+				{`
+					## Energy
+
+					$1\\,\\mathrm{J}$ and $\\{ x \\}$
+
+					$$
+					\\begin{aligned}
+					\\dot{x} &= \\sigma(y-x) \\\\
+					\\dot{y} &= \\rho x - y - xz
+					\\end{aligned}
+					$$
+				`}
+			</Markdown>
+		);
+
+		const text = container.querySelector('section')?.textContent ?? '';
+		expect(text).toContain('$1\\,\\mathrm{J}$');
+		expect(text).toContain('\\{ x \\}');
+		expect(text).toContain('\\begin{aligned}');
+		// The \\ line breaks of the aligned block must survive
+		expect(text).toContain('\\\\');
+	});
+
+	it('does not mistake dollar prices or code for math', () => {
+		const { container } = render(
+			<Markdown>
+				{`
+					It costs $5 and $10 in total
+
+					Use \`$x$\` in code
+				`}
+			</Markdown>
+		);
+
+		expect(container.querySelector('section')).toHaveTextContent('$5 and $10');
+		expect(container.querySelector('code')).toHaveTextContent('$x$');
+	});
+
 	it('renders new slide HTML when the markdown source changes', () => {
 		const { container, rerender } = render(<Markdown markdown="## Before" />);
 

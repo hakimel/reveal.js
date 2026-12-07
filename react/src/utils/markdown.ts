@@ -59,6 +59,192 @@ function escapeForHTML(input: string) {
 	return input.replace(/([&<>'"])/g, (char) => HTML_ESCAPE_MAP[char]);
 }
 
+// Math spans ($...$, $$...$$, \(...\), \[...\]) must reach the
+// math plugin untouched. Marked would otherwise strip the
+// backslashes that LaTeX needs, so that $\,1\mathrm{J}$ comes
+// out as a comma (#3813), $\{ x \}$ comes out as { x } (#3809)
+// and \\ line breaks in aligned blocks collapse to a single
+// backslash. This mirrors the core markdown plugin: extract
+// math spans before parsing and restore them afterwards, so
+// marked only ever sees an inert word.
+const MATH_PLACEHOLDER_PREFIX = 'RevealMathPlaceholder';
+
+function isEscaped(text: string, index: number): boolean {
+	let backslashes = 0;
+	for (let i = index - 1; i >= 0 && text[i] === '\\'; i--) backslashes++;
+	return backslashes % 2 === 1;
+}
+
+type ExtractedMath = {
+	text: string;
+	mathSpans: string[];
+	placeholderBase: string;
+};
+
+function extractMathSpans(markdown: string): ExtractedMath {
+	let placeholderBase = MATH_PLACEHOLDER_PREFIX;
+	while (markdown.includes(placeholderBase)) placeholderBase += 'X';
+
+	const mathSpans: string[] = [];
+	let output = '';
+	let i = 0;
+	const length = markdown.length;
+
+	let fenceChar: string | null = null;
+	let fenceLength = 0;
+	let codeSpanTicks = 0;
+
+	const atLineStart = (index: number) => index === 0 || markdown[index - 1] === '\n';
+
+	const runLength = (index: number, char: string) => {
+		let end = index;
+		while (end < length && markdown[end] === char) end++;
+		return end - index;
+	};
+
+	// Tries to extract a math span starting at `index` using the
+	// given delimiters. `singleLine` restricts the span to one
+	// line (inline math). Returns the index just past the span,
+	// or -1 when there is no valid span here.
+	const tryMath = (index: number, left: string, right: string, singleLine: boolean): number => {
+		if (isEscaped(markdown, index)) return -1;
+		const contentStart = index + left.length;
+		let close = -1;
+		let searchFrom = contentStart;
+		while (true) {
+			const found = markdown.indexOf(right, searchFrom);
+			if (found === -1) return -1;
+			if (singleLine && markdown.slice(contentStart, found).includes('\n')) return -1;
+			if (isEscaped(markdown, found)) {
+				searchFrom = found + right.length;
+				continue;
+			}
+			close = found;
+			break;
+		}
+		const content = markdown.slice(contentStart, close);
+		if (content.trim().length === 0) return -1;
+		// Inline math must not start/end with whitespace and its
+		// closing $ must not be followed by a digit, so that
+		// prices like "$5 and $10" are not mistaken for math
+		if (singleLine) {
+			if (/^\s|\s$/.test(content)) return -1;
+			if (/\d/.test(markdown[close + right.length] || '')) return -1;
+		}
+		const placeholder = placeholderBase + mathSpans.length + 'X';
+		mathSpans.push(markdown.slice(index, close + right.length));
+		output += placeholder;
+		return close + right.length;
+	};
+
+	while (i < length) {
+		// Fenced code blocks: copy whole lines verbatim, tracking
+		// open/close fences so math inside code stays literal
+		if (atLineStart(i) && codeSpanTicks === 0) {
+			let j = i;
+			while (j < length && markdown[j] === ' ' && j - i < 4) j++;
+			const char = markdown[j];
+			if (char === '`' || char === '~') {
+				const ticks = runLength(j, char);
+				if (ticks >= 3) {
+					if (fenceChar === null) {
+						fenceChar = char;
+						fenceLength = ticks;
+					} else if (char === fenceChar && ticks >= fenceLength) {
+						fenceChar = null;
+						fenceLength = 0;
+					}
+					const lineEnd = markdown.indexOf('\n', j);
+					const end = lineEnd === -1 ? length : lineEnd + 1;
+					output += markdown.slice(i, end);
+					i = end;
+					continue;
+				}
+			}
+			if (fenceChar !== null) {
+				const lineEnd = markdown.indexOf('\n', i);
+				const end = lineEnd === -1 ? length : lineEnd + 1;
+				output += markdown.slice(i, end);
+				i = end;
+				continue;
+			}
+		}
+
+		if (fenceChar !== null) {
+			output += markdown[i];
+			i++;
+			continue;
+		}
+
+		// Inline code spans: copy verbatim until the matching
+		// run of backticks closes the span
+		if (markdown[i] === '`') {
+			const ticks = runLength(i, '`');
+			if (codeSpanTicks === 0) {
+				codeSpanTicks = ticks;
+			} else if (ticks === codeSpanTicks) {
+				codeSpanTicks = 0;
+			}
+			output += markdown.slice(i, i + ticks);
+			i += ticks;
+			continue;
+		}
+
+		if (codeSpanTicks !== 0) {
+			output += markdown[i];
+			i++;
+			continue;
+		}
+
+		// Display math first ($$ has to come before $)
+		if (markdown.startsWith('$$', i)) {
+			const next = tryMath(i, '$$', '$$', false);
+			if (next !== -1) {
+				i = next;
+				continue;
+			}
+		} else if (markdown.startsWith('\\[', i)) {
+			const next = tryMath(i, '\\[', '\\]', false);
+			if (next !== -1) {
+				i = next;
+				continue;
+			}
+		} else if (markdown.startsWith('\\(', i)) {
+			const next = tryMath(i, '\\(', '\\)', false);
+			if (next !== -1) {
+				i = next;
+				continue;
+			}
+		} else if (markdown[i] === '$') {
+			const next = tryMath(i, '$', '$', true);
+			if (next !== -1) {
+				i = next;
+				continue;
+			}
+		}
+
+		output += markdown[i];
+		i++;
+	}
+
+	return { text: output, mathSpans, placeholderBase };
+}
+
+function restoreMathSpans(html: string, mathSpans: string[], placeholderBase: string): string {
+	let result = html;
+	mathSpans.forEach((math, index) => {
+		const placeholder = placeholderBase + index + 'X';
+		result = result.split(placeholder).join(escapeForHTML(math));
+	});
+	return result;
+}
+
+export function parseMarkdownPreservingMath(markdown: string, markedInstance: Marked): string {
+	const { text, mathSpans, placeholderBase } = extractMathSpans(markdown);
+	const html = ensureParsedMarkdown(markedInstance.parse(text));
+	return restoreMathSpans(html, mathSpans, placeholderBase);
+}
+
 export function createMarkedInstance(options: MarkdownOptions = {}) {
 	const { renderer: customRenderer, animateLists, smartypants, ...markedOptions } = options;
 
@@ -122,12 +308,10 @@ function createSlideHtml(markdown: string, markedInstance: Marked, notesSeparato
 
 	if (notesMatch.length === 2) {
 		slideMarkdown = notesMatch[0];
-		notesHtml = `<aside class="notes">${ensureParsedMarkdown(
-			markedInstance.parse(notesMatch[1].trim())
-		)}</aside>`;
+		notesHtml = `<aside class="notes">${parseMarkdownPreservingMath(notesMatch[1].trim(), markedInstance)}</aside>`;
 	}
 
-	return `${ensureParsedMarkdown(markedInstance.parse(slideMarkdown))}${notesHtml}`;
+	return `${parseMarkdownPreservingMath(slideMarkdown, markedInstance)}${notesHtml}`;
 }
 
 export function buildMarkdownNodes(
