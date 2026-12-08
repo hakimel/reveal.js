@@ -629,6 +629,31 @@
 					assert.strictEqual( Reveal.getIndices().h, 3, 'right arrow skips fragments when alt key is pressed' );
 				});
 
+				QUnit.test( 'Modifier keys that are not navigation shortcuts are ignored', function( assert ) {
+					// Slide 2 has vertical sub-slides, so a plain J
+					// would move down from here
+					Reveal.slide( 1, 0 );
+
+					// Cmd+Opt+J is the Chrome/Mac shortcut for the DevTools
+					// Console (#3922). J navigates on its own, but with
+					// Meta+Alt held it must not navigate and must not be
+					// preventDefaulted, so the browser shortcut still works.
+					// The event must be cancelable, otherwise
+					// preventDefault() is a no-op and the second assertion
+					// cannot see the bug.
+					var defaultPrevented = false;
+					function captureDefault( event ) {
+						defaultPrevented = event.defaultPrevented;
+					}
+					document.addEventListener( 'keydown', captureDefault );
+
+					document.dispatchEvent( new KeyboardEvent( 'keydown', { keyCode: 74, altKey: true, metaKey: true, cancelable: true } ) );
+					assert.deepEqual( Reveal.getIndices(), { h: 1, v: 0, f: undefined }, 'Cmd+Opt+J does not navigate' );
+					assert.strictEqual( defaultPrevented, false, 'Cmd+Opt+J is not preventDefaulted' );
+
+					document.removeEventListener( 'keydown', captureDefault );
+				});
+
 				// ---------------------------------------------------------------
 				// JUMP-TO-SLIDE TESTS
 
