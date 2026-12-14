@@ -32,6 +32,13 @@ export default class Location {
 
 	}
 
+	destroy() {
+
+		clearTimeout( this.writeURLTimeout );
+		clearTimeout( this.replaceStateTimeout );
+
+	}
+
 	/**
 	 * Returns the slide indices for the given hash link.
 	 *

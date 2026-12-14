@@ -648,6 +648,7 @@ export default function( revealElement, options ) {
 		// Destroy controllers
 		notes.destroy();
 		focus.destroy();
+		location.destroy();
 		overlay.destroy();
 		plugins.destroy();
 		pointer.destroy();
