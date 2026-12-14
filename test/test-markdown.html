@@ -320,6 +320,18 @@
 
 			QUnit.config.testTimeout = 30000;
 
+			QUnit.test( 'Heading lookahead creates horizontal slides', function( assert ) {
+				const root = document.createElement( 'div' );
+				root.innerHTML = Markdown().slidify( '# First\n# Second\n--\nDetails', {
+					separator: '\\n(?=#\\s)',
+					verticalSeparator: '^--$'
+				} );
+
+				assert.strictEqual( root.children.length, 2, 'The second heading starts a new slide' );
+				assert.strictEqual( root.lastElementChild.querySelectorAll( 'section' ).length, 2, 'Details stays below the second heading' );
+				assert.strictEqual( root.lastElementChild.querySelector( 'script' ).textContent.trim(), '# Second', 'The heading is preserved' );
+			} );
+
 			QUnit.test( 'List attributes distinguish blank lines from adjacent item comments', async function( assert ) {
 				for( const [marker, tag] of [['-', 'ul'], ['1.', 'ol']] ) {
 					for( const [suffix, target] of [
