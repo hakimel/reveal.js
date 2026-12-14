@@ -139,7 +139,7 @@ const Plugin = () => {
 		options = getSlidifyOptions( options );
 
 		const separatorRegex = new RegExp( options.separator + ( options.verticalSeparator ? '|' + options.verticalSeparator : '' ), 'mg' ),
-			horizontalSeparatorRegex = new RegExp( options.separator );
+			horizontalSeparatorRegex = new RegExp( options.separator, 'my' );
 
 		let matches,
 			lastIndex = 0,
@@ -152,8 +152,9 @@ const Plugin = () => {
 		while( matches = separatorRegex.exec( markdown ) ) {
 			const notes = null;
 
-			// determine direction (horizontal by default)
-			isHorizontal = horizontalSeparatorRegex.test( matches[0] );
+			// Match at the same position so lookaheads can see the following text.
+			horizontalSeparatorRegex.lastIndex = matches.index;
+			isHorizontal = !options.verticalSeparator || horizontalSeparatorRegex.test( markdown );
 
 			if( !isHorizontal && wasHorizontal ) {
 				// create vertical stack
