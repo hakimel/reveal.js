@@ -90,6 +90,32 @@
 				});
 
 			} );
+
+			QUnit.test( 'Destruction cancels pending slide hashes', async function( assert ) {
+
+				let fixture = document.querySelector( '#qunit-fixture' );
+				fixture.innerHTML = '<div class="reveal"><div class="slides"><section>A</section><section>B</section><section>C</section></div></div>';
+
+				let deck = new Reveal( fixture.querySelector( '.reveal' ) );
+				let originalURL = window.location.href;
+				let originalState = history.state;
+
+				try {
+					await deck.initialize({ hash: true });
+					deck.slide( 1 );
+					deck.slide( 2 );
+					deck.destroy();
+
+					// Simulate the host app navigating away before the delayed URL update runs.
+					history.replaceState( null, '', '#/dashboard' );
+					await new Promise( resolve => setTimeout( resolve, 1100 ) );
+					assert.strictEqual( window.location.hash, '#/dashboard' );
+				}
+				finally {
+					history.replaceState( originalState, '', originalURL );
+				}
+
+			} );
 		</script>
 
 	</body>
