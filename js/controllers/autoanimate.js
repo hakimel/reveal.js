@@ -452,20 +452,29 @@ export default class AutoAnimate {
 			return node.nodeName + ':::' + node.getAttribute( 'data-id' );
 		} );
 
-		// Text
-		this.findAutoAnimateMatches( pairs, fromSlide, toSlide, textNodes, node => {
-			return node.nodeName + ':::' + node.textContent.trim();
+		// Keep explicit pairs out of both slides' content matching order.
+		const matched = new Set();
+		pairs.forEach( pair => {
+			matched.add( pair.from );
+			matched.add( pair.to );
 		} );
+
+		const textKey = node => {
+			if( matched.has( node ) ) return;
+			return node.nodeName + ':::' + node.textContent.trim();
+		};
+
+		// Text
+		this.findAutoAnimateMatches( pairs, fromSlide, toSlide, textNodes, textKey );
 
 		// Media
 		this.findAutoAnimateMatches( pairs, fromSlide, toSlide, mediaNodes, node => {
+			if( matched.has( node ) ) return;
 			return node.nodeName + ':::' + ( node.getAttribute( 'src' ) || node.getAttribute( 'data-src' ) );
 		} );
 
 		// Code
-		this.findAutoAnimateMatches( pairs, fromSlide, toSlide, codeNodes, node => {
-			return node.nodeName + ':::' + node.textContent.trim();
-		} );
+		this.findAutoAnimateMatches( pairs, fromSlide, toSlide, codeNodes, textKey );
 
 		pairs.forEach( pair => {
 			// Disable scale transformations on text nodes, we transition
@@ -552,6 +561,7 @@ export default class AutoAnimate {
 
 		[].slice.call( toScope.querySelectorAll( selector ) ).forEach( ( element, i ) => {
 			const key = serializer( element );
+			if( typeof key !== 'string' || !key.length ) return;
 			toMatches[key] = toMatches[key] || [];
 			toMatches[key].push( element );
 
