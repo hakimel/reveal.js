@@ -54,6 +54,16 @@
 					<h1>Non-auto-animate slide</h1>
 				</section>
 
+				<section data-auto-animate>
+					<p data-id="pinned">Same text</p>
+					<p>Same text</p>
+				</section>
+
+				<section data-auto-animate>
+					<p>Same text</p>
+					<p data-id="pinned">Same text</p>
+				</section>
+
 			</div>
 
 		</div>
@@ -128,6 +138,17 @@
 
 						slides[2].h3.addEventListener( 'transitionend', callback );
 					} );
+				});
+
+				QUnit.test( 'Text matching skips elements already paired by data-id', assert => {
+					Reveal.slide(7);
+					Reveal.slide(8);
+					const forward = slides[8].slide.querySelector( 'p:not([data-id])' );
+					assert.ok( new DOMMatrix( getComputedStyle( forward ).transform ).m42 > 0, 'The unmarked paragraph moves up from the second row' );
+
+					Reveal.slide(7);
+					const backward = slides[7].slide.querySelector( 'p:not([data-id])' );
+					assert.ok( new DOMMatrix( getComputedStyle( backward ).transform ).m42 < 0, 'The unmarked paragraph moves back from the first row' );
 				});
 
 				// QUnit.test( 'Element specific data-auto-animate-duration', assert => {
