@@ -68,17 +68,8 @@ export default class Progress {
 
 	}
 
-	getMaxWidth() {
-
-		return this.Reveal.getRevealElement().offsetWidth;
-
-	}
-
 	/**
-	 * Clicking on the progress bar results in a navigation to the
-	 * closest approximate horizontal slide using this equation:
-	 *
-	 * ( clickX / presentationWidth ) * numberOfSlides
+	 * Navigate to the slide at the clicked position on the progress bar.
 	 *
 	 * @param {object} event
 	 */
@@ -89,14 +80,14 @@ export default class Progress {
 		event.preventDefault();
 
 		let slides = this.Reveal.getSlides();
-		let slidesTotal = slides.length;
-		let slideIndex = Math.floor( ( event.clientX / this.getMaxWidth() ) * slidesTotal );
+		let bounds = this.element.getBoundingClientRect();
+		if( !slides.length || !bounds.width ) return;
 
-		if( this.Reveal.getConfig().rtl ) {
-			slideIndex = slidesTotal - slideIndex;
-		}
+		let offset = this.Reveal.getConfig().rtl ? bounds.right - event.clientX : event.clientX - bounds.left;
+		let slideIndex = Math.floor( offset / bounds.width * slides.length );
+		slideIndex = Math.max( 0, Math.min( slideIndex, slides.length - 1 ) );
 
-		let targetIndices = this.Reveal.getIndices(slides[slideIndex]);
+		let targetIndices = this.Reveal.getIndices( slides[slideIndex] );
 		this.Reveal.slide( targetIndices.h, targetIndices.v );
 
 	}
