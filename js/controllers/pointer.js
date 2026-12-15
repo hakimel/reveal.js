@@ -53,6 +53,8 @@ export default class Pointer {
 	 */
 	showCursor() {
 
+		clearTimeout( this.cursorInactiveTimeout );
+
 		if( this.cursorHidden ) {
 			this.cursorHidden = false;
 			this.Reveal.getRevealElement().style.cursor = '';
@@ -92,8 +94,6 @@ export default class Pointer {
 	onDocumentCursorActive( event ) {
 
 		this.showCursor();
-
-		clearTimeout( this.cursorInactiveTimeout );
 
 		this.cursorInactiveTimeout = setTimeout( this.hideCursor.bind( this ), this.Reveal.getConfig().hideCursorTime );
 
