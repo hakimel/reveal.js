@@ -72,6 +72,45 @@
 
 			});
 
+			QUnit.test( 'Progress clicks are relative to the embedded deck', async function( assert ) {
+
+				let element = document.createElement( 'div' );
+				element.className = 'reveal';
+				element.style.cssText = 'position: fixed; left: 150px; width: 300px; height: 200px; transform: scale(0.8);';
+				element.innerHTML = '<div class="slides"><section>A</section><section>B</section><section>C</section></div>';
+				document.getElementById( 'qunit-fixture' ).appendChild( element );
+
+				let deck = new Reveal( element, { embedded: true, scrollActivationWidth: 0 } );
+				await deck.initialize();
+
+				let progress = element.querySelector( '.progress' );
+				let { left, width } = progress.getBoundingClientRect();
+				let click = fraction => progress.dispatchEvent( new MouseEvent( 'click', { clientX: left + width * fraction } ) );
+
+				assert.ok( width > 0, 'The embedded progress bar is visible' );
+				click( 0.5 );
+				assert.strictEqual( deck.getIndices().h, 1 );
+				click( 1 );
+				assert.strictEqual( deck.getIndices().h, 2 );
+
+				deck.configure({ rtl: true });
+				click( 1 );
+				assert.strictEqual( deck.getIndices().h, 0 );
+				click( 0 );
+				assert.strictEqual( deck.getIndices().h, 2 );
+				click( 0.9 );
+				assert.strictEqual( deck.getIndices().h, 0 );
+				click( 0.1 );
+				assert.strictEqual( deck.getIndices().h, 2 );
+
+				progress.style.display = 'none';
+				click( 0.5 );
+				assert.strictEqual( deck.getIndices().h, 2, 'Ignore clicks without a measurable width' );
+
+				deck.destroy();
+
+			});
+
 			QUnit.test( 'Can register plugins independently', function( assert ) {
 
 				assert.ok( r1.hasPlugin( 'zoom' ) );
@@ -91,8 +130,6 @@
 
 			});
 
-		</script>
-		<script>
 			QUnit.test( 'Reveal does not leak to window', function( assert ) {
 				assert.strictEqual( window.Reveal, undefined );
 			});
