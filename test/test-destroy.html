@@ -33,6 +33,30 @@
 
 			QUnit.module( 'Destroy' );
 
+			QUnit.test( 'Cancel pending cursor timeout on reconfiguration and destruction', async function( assert ) {
+
+				let element = document.createElement( 'div' );
+				element.className = 'reveal';
+				element.innerHTML = '<div class="slides"><section>Slide</section></div>';
+				document.querySelector( '#qunit-fixture' ).appendChild( element );
+
+				let deck = new Reveal( element );
+				await deck.initialize({ embedded: true, hideInactiveCursor: true, hideCursorTime: 0 });
+
+				element.dispatchEvent( new MouseEvent( 'mousemove', { bubbles: true } ) );
+				deck.configure({ hideInactiveCursor: false });
+				await new Promise( resolve => setTimeout( resolve, 0 ) );
+				assert.strictEqual( element.style.cursor, '', 'cursor remains visible after disabling auto-hide' );
+
+				deck.configure({ hideInactiveCursor: true });
+				element.dispatchEvent( new MouseEvent( 'mousemove', { bubbles: true } ) );
+				deck.destroy();
+				await new Promise( resolve => setTimeout( resolve, 0 ) );
+
+				assert.strictEqual( element.style.cursor, '', 'cursor remains visible' );
+
+			} );
+
 			QUnit.test( 'Destruction during initialization', function( assert ) {
 
 				let deck = new Reveal( document.querySelector( '.deck1' ) );
