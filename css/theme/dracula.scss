@@ -29,7 +29,8 @@ $codeFont: 'Fira Code', $systemFontsMono;
 
 // Inject theme variables (with some overrides)
 @use 'template/settings' with (
-	$background-color: #191919,
+	$background: $background,
+	$background-color: $background,
 
 	$main-font: $mainFont,
 	$main-font-size: 42px,
