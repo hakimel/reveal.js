@@ -87,16 +87,25 @@
 				let { left, width } = progress.getBoundingClientRect();
 				let click = fraction => progress.dispatchEvent( new MouseEvent( 'click', { clientX: left + width * fraction } ) );
 
+				assert.ok( width > 0, 'The embedded progress bar is visible' );
 				click( 0.5 );
 				assert.strictEqual( deck.getIndices().h, 1 );
 				click( 1 );
 				assert.strictEqual( deck.getIndices().h, 2 );
 
 				deck.configure({ rtl: true });
+				click( 1 );
+				assert.strictEqual( deck.getIndices().h, 0 );
+				click( 0 );
+				assert.strictEqual( deck.getIndices().h, 2 );
 				click( 0.9 );
 				assert.strictEqual( deck.getIndices().h, 0 );
 				click( 0.1 );
 				assert.strictEqual( deck.getIndices().h, 2 );
+
+				progress.style.display = 'none';
+				click( 0.5 );
+				assert.strictEqual( deck.getIndices().h, 2, 'Ignore clicks without a measurable width' );
 
 				deck.destroy();
 
@@ -121,8 +130,6 @@
 
 			});
 
-		</script>
-		<script>
 			QUnit.test( 'Reveal does not leak to window', function( assert ) {
 				assert.strictEqual( window.Reveal, undefined );
 			});
