@@ -103,6 +103,11 @@ export default class Location {
 	 */
 	readURL() {
 
+		// Until the initial hash has been read, writeURL() would replace it with
+		// the first slide. That happens when the responsive scroll view activates
+		// during configure(), before the hash is read.
+		this.initialURLRead = true;
+
 		const currentIndices = this.Reveal.getIndices();
 		const newIndices = this.getIndicesFromHash();
 
@@ -127,6 +132,9 @@ export default class Location {
 	 * writing the hash
 	 */
 	writeURL( delay ) {
+
+		// Don't overwrite the initial hash before it has been read
+		if( !this.initialURLRead ) return;
 
 		let config = this.Reveal.getConfig();
 		let currentSlide = this.Reveal.getCurrentSlide();

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+
+	<head>
+		<meta charset="utf-8">
+
+		<title>reveal.js - Test Responsive Scroll View Hash</title>
+	</head>
+
+	<body style="overflow: auto;">
+
+		<div id="qunit"></div>
+		<div id="qunit-fixture"></div>
+
+		<div class="reveal" style="opacity: 0; pointer-events: none;">
+
+			<div class="slides">
+
+				<section>
+					<h1>slide 1</h1>
+				</section>
+
+				<section>
+					<h1>slide 2</h1>
+				</section>
+
+				<section>
+					<h1>slide 3</h1>
+				</section>
+
+				<section>
+					<h1>slide 4</h1>
+				</section>
+
+			</div>
+
+		</div>
+
+		<script type="module">
+			import 'reveal.css';
+			import 'qunit/qunit/qunit.css';
+			import QUnit from 'qunit';
+			import Reveal from 'reveal.js';
+
+			QUnit.config.testTimeout = 30000;
+			QUnit.config.autostart = false;
+
+			QUnit.module( 'Responsive Scroll View Hash' );
+
+			// A link to a slide, opened on a screen narrow enough for the scroll view
+			window.history.replaceState( null, null, '#/1' );
+
+			Reveal.initialize({ hash: true, scrollActivationWidth: 100000 }).then( async () => {
+
+				QUnit.start();
+
+				QUnit.test( 'Opens the slide in the initial hash', assert => {
+					assert.ok( Reveal.isScrollView(), 'Scroll view is active' );
+					assert.strictEqual( Reveal.getIndices().h, 1, 'Second slide is current' );
+					assert.strictEqual( window.location.hash, '#/1', 'Hash is kept' );
+				});
+
+			} );
+		</script>
+
+	</body>
+</html>
