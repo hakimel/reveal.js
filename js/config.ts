@@ -50,6 +50,18 @@ interface KatexConfig {
 }
 
 /**
+ * notes - Speaker Notes Plugin configuration
+ *
+ * @see {@link https://github.com/hakimel/reveal.js/blob/master/plugin/notes/plugin.js}
+ */
+interface NotesConfig {
+	/**
+	 * URL(s) of stylesheets to inject into the speaker view, e.g. katex.min.css
+	 */
+	css?: string | string[];
+}
+
+/**
  * mathjax2 - Math Plugin configuration
  *
  * @see {@link https://github.com/reveal/revealjs.com/blob/master/src/math.md}
@@ -820,6 +832,11 @@ interface RevealConfig {
 	katex?: KatexConfig;
 
 	/**
+	 * Speaker notes plugin configuration
+	 */
+	notes?: NotesConfig;
+
+	/**
 	 * MathJax 2 plugin configuration
 	 */
 	mathjax2?: Mathjax2Config;
@@ -963,6 +980,7 @@ export type {
 	TransitionSpeed,
 	FragmentAnimation,
 	KatexConfig,
+	NotesConfig,
 	Mathjax2Config,
 	Mathjax3Config,
 	Mathjax4Config,

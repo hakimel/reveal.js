@@ -33,6 +33,15 @@ const Plugin = () => {
 			speakerWindow.marked = marked;
 			speakerWindow.document.write( speakerViewHTML );
 
+			// Inject custom stylesheets into the speaker view, e.g. katex.min.css
+			let cssUrls = ( deck.getConfig().notes || {} ).css || [];
+			[].concat( cssUrls ).forEach( src => {
+				let link = speakerWindow.document.createElement( 'link' );
+				link.rel = 'stylesheet';
+				link.href = new URL( src, window.location.href ).href;
+				speakerWindow.document.head.appendChild( link );
+			} );
+
 			if( !speakerWindow ) {
 				alert( 'Speaker view popup failed to open. Please make sure popups are allowed and reopen the speaker view.' );
 				return;
