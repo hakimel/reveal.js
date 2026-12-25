@@ -75,7 +75,7 @@ export default class SlideNumber {
 
 			// If there are ONLY vertical slides in this deck, always use
 			// a flattened slide number
-			if( !/c/.test( format ) && this.Reveal.getHorizontalSlides().length === 1 ) {
+			if( !/c/.test( format ) && format !== 'r' && this.Reveal.getHorizontalSlides().length === 1 ) {
 				format = SLIDE_NUMBER_FORMAT_CURRENT;
 			}
 
@@ -84,6 +84,9 @@ export default class SlideNumber {
 
 			value = [];
 			switch( format ) {
+				case 'r':
+                    value.push( this.Reveal.getTotalSlides() - this.Reveal.getSlidePastCount( slide ) );
+                    break;
 				case SLIDE_NUMBER_FORMAT_CURRENT:
 					value.push( this.Reveal.getSlidePastCount( slide ) + horizontalOffset );
 					break;
