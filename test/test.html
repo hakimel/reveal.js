@@ -935,6 +935,36 @@
 					assert.equal( progressElement.style.display, 'block', 'progress are visible' );
 				});
 
+				QUnit.test( 'Vertical parallax across parallel stacks', async function( assert ) {
+					var element = document.createElement( 'div' );
+					element.className = 'reveal';
+					element.style.height = '400px';
+					element.innerHTML = '<div class="slides">' +
+						'<section><section>A</section><section>B</section></section>' +
+						'<section><section>C</section><section>D</section><section>E</section></section>' +
+						'</div>';
+					document.getElementById( 'qunit-fixture' ).appendChild( element );
+
+					var deck = new Reveal( element, {
+						embedded: true,
+						parallaxBackgroundImage: 'examples/assets/image1.png',
+						parallaxBackgroundSize: '2000px 1000px'
+					} );
+					await deck.initialize();
+					var backgrounds = deck.getBackgroundsElement();
+
+					deck.slide( 0, 1 );
+					assert.strictEqual( backgrounds.style.backgroundPositionY, '-300px', 'shorter stack uses the same step' );
+
+					deck.slide( 1, 2 );
+					assert.strictEqual( backgrounds.style.backgroundPositionY, '-600px', 'last row uses the full travel' );
+
+					deck.configure({ parallaxBackgroundVertical: 50 });
+					deck.slide( 1, 1 );
+					assert.strictEqual( backgrounds.style.backgroundPositionY, '-50px', 'explicit vertical step takes precedence' );
+					deck.destroy();
+				});
+
 				QUnit.test( 'Loop', function( assert ) {
 					Reveal.configure({ loop: true });
 

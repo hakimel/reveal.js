@@ -414,8 +414,7 @@ export default class Backgrounds {
 
 		if( this.Reveal.getConfig().parallaxBackgroundImage ) {
 
-			let horizontalSlides = this.Reveal.getHorizontalSlides(),
-				verticalSlides = this.Reveal.getVerticalSlides();
+			let horizontalSlides = this.Reveal.getHorizontalSlides();
 
 			let backgroundSize = this.element.style.backgroundSize.split( ' ' ),
 				backgroundWidth, backgroundHeight;
@@ -443,7 +442,6 @@ export default class Backgrounds {
 			horizontalOffset = horizontalOffsetMultiplier * indices.h * -1;
 
 			let slideHeight = this.element.offsetHeight,
-				verticalSlideCount = verticalSlides.length,
 				verticalOffsetMultiplier,
 				verticalOffset;
 
@@ -451,10 +449,15 @@ export default class Backgrounds {
 				verticalOffsetMultiplier = this.Reveal.getConfig().parallaxBackgroundVertical;
 			}
 			else {
-				verticalOffsetMultiplier = ( backgroundHeight - slideHeight ) / ( verticalSlideCount-1 );
+				// Parallel stacks share rows, so the tallest stack defines the vertical travel.
+				let verticalSlideCount = horizontalSlides.reduce( ( max, slide ) => {
+					return Math.max( max, slide.querySelectorAll( ':scope > section' ).length );
+				}, 0 );
+
+				verticalOffsetMultiplier = verticalSlideCount > 1 ? ( backgroundHeight - slideHeight ) / ( verticalSlideCount-1 ) : 0;
 			}
 
-			verticalOffset = verticalSlideCount > 0 ?  verticalOffsetMultiplier * indices.v : 0;
+			verticalOffset = verticalOffsetMultiplier * indices.v;
 
 			this.element.style.backgroundPosition = horizontalOffset + 'px ' + -verticalOffset + 'px';
 
