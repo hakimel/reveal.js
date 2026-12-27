@@ -305,7 +305,9 @@ interface RevealConfig {
 	respondToHashChanges?: boolean;
 
 	/**
-	 * Enable support for jump-to-slide navigation shortcuts
+	 * Enable support for jump-to-slide navigation shortcuts.
+	 * Add `data-skip-jump-search` to a slide to exclude it from text
+	 * searches while still allowing jumps by slide number or ID.
 	 *
 	 * @defaultValue true
 	 */

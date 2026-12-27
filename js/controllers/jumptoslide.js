@@ -129,7 +129,7 @@ export default class JumpToSlide {
 		const regex = new RegExp( '\\b' + query.trim() + '\\b', 'i' );
 
 		const slide = this.Reveal.getSlides().find( ( slide ) => {
-			return regex.test( slide.innerText );
+			return !slide.hasAttribute( 'data-skip-jump-search' ) && regex.test( slide.innerText );
 		} );
 
 		if( slide ) {

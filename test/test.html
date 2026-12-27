@@ -634,6 +634,35 @@
 
 				QUnit.module( 'Jump To Slide' );
 
+				QUnit.test( 'Skip a slide in text search but keep direct jumps', async function( assert ) {
+					var element = document.createElement( 'div' );
+					element.className = 'reveal';
+					element.innerHTML = '<div class="slides">' +
+						'<section id="contents" data-skip-jump-search>Contents: Astronomy</section>' +
+						'<section>Astronomy</section></div>';
+					document.getElementById( 'qunit-fixture' ).appendChild( element );
+
+					var deck = new Reveal( element, { embedded: true } );
+					await deck.initialize();
+
+					function jump( query ) {
+						deck.toggleJumpToSlide( true );
+						var input = element.querySelector( '.jump-to-slide-input' );
+						input.value = query;
+						input.dispatchEvent( new KeyboardEvent( 'keydown', { keyCode: 13, bubbles: true } ) );
+						return deck.getIndices().h;
+					}
+
+					assert.strictEqual( jump( 'Astronomy' ), 1, 'text search skips the contents slide' );
+					assert.strictEqual( jump( 'contents' ), 0, 'the slide ID still works' );
+					deck.slide( 1 );
+					assert.strictEqual( jump( '1' ), 0, 'the slide number still works' );
+					deck.getSlides()[0].removeAttribute( 'data-skip-jump-search' );
+					deck.slide( 1 );
+					assert.strictEqual( jump( 'Astronomy' ), 0, 'the first match wins by default' );
+					deck.destroy();
+				});
+
 				QUnit.test( 'Can jump by API query', function( assert ) {
 					var jumpInput;
 
