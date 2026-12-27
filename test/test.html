@@ -634,6 +634,28 @@
 
 				QUnit.module( 'Jump To Slide' );
 
+				QUnit.test( 'Reverse numbers in a vertical deck', async function( assert ) {
+					var element = document.createElement( 'div' );
+					element.className = 'reveal';
+					element.innerHTML = '<div class="slides"><section>' +
+						'<section>A</section><section data-visibility="uncounted">Interlude</section>' +
+						'<section>B</section><section>C</section></section></div>';
+					document.getElementById( 'qunit-fixture' ).appendChild( element );
+
+					var deck = new Reveal( element, { embedded: true, slideNumber: 'r' } );
+					await deck.initialize();
+					var number = element.querySelector( '.slide-number' );
+					assert.strictEqual( number.textContent.trim(), '3', 'countdown excludes uncounted slides' );
+
+					deck.toggleJumpToSlide( true );
+					var input = element.querySelector( '.jump-to-slide-input' );
+					input.value = '1';
+					input.dispatchEvent( new KeyboardEvent( 'keydown', { keyCode: 13, bubbles: true } ) );
+					assert.strictEqual( deck.getIndices().v, 3, 'entering 1 jumps to the last slide' );
+					assert.strictEqual( number.textContent.trim(), '1', 'last slide shows 1' );
+					deck.destroy();
+				});
+
 				QUnit.test( 'Can jump by API query', function( assert ) {
 					var jumpInput;
 

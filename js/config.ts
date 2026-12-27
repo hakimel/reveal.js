@@ -253,6 +253,7 @@ interface RevealConfig {
 	 * Can optionally be set as a string that specifies the number formatting:
 	 * - "h.v":	  Horizontal . vertical slide number (default)
 	 * - "h/v":	  Horizontal / vertical slide number
+	 * - "r":	  Reverse flattened slide number (total down to 1)
 	 * - "c":	  Flattened slide number
 	 * - "c/t":	  Flattened slide number / total slides
 	 *
@@ -269,6 +270,7 @@ interface RevealConfig {
 		| 'h/v'
 		| 'c'
 		| 'c/t'
+		| 'r'
 		| ((slide: any) => string | [string, string, string]);
 
 	/**

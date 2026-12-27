@@ -1,4 +1,5 @@
 import {
+	SLIDE_NUMBER_FORMAT_REVERSE,
 	SLIDE_NUMBER_FORMAT_CURRENT,
 	SLIDE_NUMBER_FORMAT_CURRENT_SLASH_TOTAL
 } from "../utils/constants";
@@ -79,8 +80,12 @@ export default class JumpToSlide {
 		// use the same format for slide jumps
 		if( /^\d+$/.test( query ) ) {
 			const slideNumberFormat = this.Reveal.getConfig().slideNumber;
-			if( slideNumberFormat === SLIDE_NUMBER_FORMAT_CURRENT || slideNumberFormat === SLIDE_NUMBER_FORMAT_CURRENT_SLASH_TOTAL ) {
-				const slide = this.Reveal.getSlides()[ parseInt( query, 10 ) - 1 ];
+			if( slideNumberFormat === SLIDE_NUMBER_FORMAT_CURRENT ||
+				slideNumberFormat === SLIDE_NUMBER_FORMAT_CURRENT_SLASH_TOTAL ||
+				slideNumberFormat === SLIDE_NUMBER_FORMAT_REVERSE ) {
+				const slides = this.Reveal.getSlides();
+				const number = parseInt( query, 10 );
+				const slide = slides[ slideNumberFormat === SLIDE_NUMBER_FORMAT_REVERSE ? slides.length - number : number - 1 ];
 				if( slide ) {
 					indices = this.Reveal.getIndices( slide );
 				}
