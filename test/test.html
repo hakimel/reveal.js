@@ -438,6 +438,25 @@
 					assert.strictEqual( background.querySelector( 'iframe' ), null, 'syncSlide removes background iframe' );
 				});
 
+				QUnit.test( 'Stretched fragments keep their height across layouts', function( assert ) {
+					Reveal.slide( 0, 0 );
+
+					var stretch = document.createElement( 'div' );
+					stretch.className = 'r-stretch';
+					Reveal.getCurrentSlide().appendChild( stretch );
+
+					Reveal.layout();
+					var height = stretch.offsetHeight;
+					assert.ok( height > 0, 'element fills the remaining height' );
+
+					stretch.classList.add( 'fragment' );
+					Reveal.layout();
+					assert.strictEqual( stretch.style.height, height + 'px', 'a second layout preserves the height' );
+
+					stretch.remove();
+					Reveal.layout();
+				});
+
 				QUnit.test( 'Reveal.syncFragments', function( assert ) {
 					var slide = Reveal.getSlide( 0 );
 					var fragmentA = document.createElement( 'span' );
