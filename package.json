@@ -27,6 +27,7 @@
 		},
 		"./reveal.css": "./dist/reveal.css",
 		"./reset.css": "./dist/reset.css",
+		"./css/theme/template/*": "./css/theme/template/*",
 		"./theme/*": "./dist/theme/*",
 		"./plugin/highlight/monokai.css": "./dist/plugin/highlight/monokai.css",
 		"./plugin/highlight": {

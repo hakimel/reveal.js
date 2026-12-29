@@ -2,7 +2,7 @@ import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 import { glob } from 'glob';
 import { runQunitPuppeteer, printFailedTests } from 'node-qunit-puppeteer';
-import { createServer } from 'vite';
+import { createServer, preprocessCSS, resolveConfig } from 'vite';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -90,6 +90,15 @@ const runTests = async (baseUrl) => {
 	let server;
 
 	try {
+		// Compile a custom theme through package exports, without the dev server's reveal.js alias.
+		const config = await resolveConfig({ configFile: false }, 'build');
+		await preprocessCSS(`
+			@use 'reveal.js/css/theme/template/mixins';
+			@use 'reveal.js/css/theme/template/settings' with ($main-font-size: 36px);
+			@use 'reveal.js/css/theme/template/theme.scss';
+			.reveal { @include mixins.light-bg-text-color(#222); }
+		`, resolve(root, 'test/custom-theme.scss'), config);
+
 		const startedServer = await startServer();
 		server = startedServer.server;
 
