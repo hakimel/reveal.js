@@ -63,6 +63,12 @@ html.reveal-full-page {
 .reveal .fragment {
 	transition: all 0.2s ease;
 
+	// Layout temporarily sets the height to zero to measure the available space.
+	&.r-stretch,
+	&.stretch {
+		transition: all 0.2s ease, width 0s, height 0s;
+	}
+
 	&:not(.custom) {
 		opacity: 0;
 		visibility: hidden;
