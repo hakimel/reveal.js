@@ -57,11 +57,6 @@ export default class Progress {
 
 			let scale = this.Reveal.getProgress();
 
-			// Don't fill the progress bar if there's only one slide
-			if( this.Reveal.getTotalSlides() < 2 ) {
-				scale = 0;
-			}
-
 			this.bar.style.transform = 'scaleX('+ scale +')';
 
 		}
