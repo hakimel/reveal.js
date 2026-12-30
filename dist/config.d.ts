@@ -278,12 +278,12 @@ interface RevealConfig {
      */
     history?: boolean;
     /**
-     * Enable keyboard shortcuts for navigation
+     * Enable keyboard shortcuts for navigation. Set a key code to null to disable its default action.
      *
      * @defaultValue true
      */
     keyboard?: boolean | {
-        [keyCode: number]: string | ((event: KeyboardEvent) => void);
+        [keyCode: number]: string | ((event: KeyboardEvent) => void) | null;
     };
     /**
      * Optional function that blocks keyboard events when returning false
