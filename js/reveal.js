@@ -2057,8 +2057,13 @@ export default function( revealElement, options ) {
 	 */
 	function getProgress() {
 
-		// The number of past and total slides
 		let totalCount = getTotalSlides();
+
+		// There are no slide transitions to measure in a single-slide deck.
+		if( totalCount < 2 ) {
+			return 0;
+		}
+
 		let pastCount = getSlidePastCount();
 
 		if( currentSlide ) {
