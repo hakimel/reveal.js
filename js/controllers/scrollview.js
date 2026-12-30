@@ -109,6 +109,8 @@ export default class ScrollView {
 
 			slide.classList.remove( 'past', 'future' );
 			slide.removeAttribute( 'inert' );
+			slide.removeAttribute( 'hidden' );
+			slide.removeAttribute( 'aria-hidden' );
 			slide.setAttribute( 'data-index-h', h );
 			slide.setAttribute( 'data-index-v', v );
 

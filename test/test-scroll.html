@@ -31,8 +31,9 @@
 					<p class="fragment">fragment 3</p>
 				</section>
 
-				<section>
-					<h1>slide 4</h1>
+				<section class="stack">
+					<section><h1>slide 4</h1></section>
+					<section><h1>slide 4.1</h1></section>
 				</section>
 
 			</div>
@@ -66,15 +67,18 @@
 				QUnit.test( 'Activates', assert => {
 					assert.ok( getScrollHeight() > getViewportHeight(), 'Is overflowing' );
 					assert.strictEqual( document.querySelectorAll( '.reveal .slides section[inert]' ).length, 0, 'All slides are interactive' );
+					assert.strictEqual( document.querySelectorAll( '.reveal .slides section[aria-hidden="true"]' ).length, 0, 'Vertical slides are exposed to assistive technology' );
 				});
 
 				QUnit.test( 'Can be toggled via API', assert => {
 					Reveal.toggleScrollView( false );
 					assert.ok( getScrollHeight() <= getViewportHeight(), 'Is not overflowing' );
 					assert.ok( document.querySelectorAll( '.reveal .slides section[inert]' ).length > 0, 'Offscreen slides are inert' );
+					assert.ok( document.querySelectorAll( '.reveal .slides section[aria-hidden="true"]' ).length > 0, 'Offscreen slides are hidden from assistive technology' );
 					Reveal.toggleScrollView( true );
 					assert.ok( getScrollHeight() > getViewportHeight(), 'Is overflowing' );
 					assert.strictEqual( document.querySelectorAll( '.reveal .slides section[inert]' ).length, 0, 'All slides are interactive' );
+					assert.strictEqual( document.querySelectorAll( '.reveal .slides section[aria-hidden="true"]' ).length, 0, 'All slides are exposed to assistive technology' );
 				});
 
 				QUnit.test( 'Changes present slide when scrolling', assert => {
