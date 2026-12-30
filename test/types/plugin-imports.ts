@@ -45,6 +45,7 @@ const mathjax4Config: Mathjax4Config = {
 	},
 };
 const revealConfig: RevealConfig = {
+	keyboard: { 32: null },
 	markdown: markdownConfig,
 	mathjax4: mathjax4Config,
 };
