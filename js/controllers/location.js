@@ -205,7 +205,11 @@ export default class Location {
 		// Attempt to create a named link based on the slide's ID
 		let s = slide || this.Reveal.getCurrentSlide();
 		let id = s ? s.getAttribute( 'id' ) : null;
-		if( id ) {
+		// Numeric hashes are slide indices, not named links.
+		if( id && /^\d+$/.test( id ) ) {
+			id = null;
+		}
+		else if( id ) {
 			id = encodeURIComponent( id );
 		}
 

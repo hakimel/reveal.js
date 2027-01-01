@@ -2510,7 +2510,7 @@ export default function( revealElement, options ) {
 
 		// Prioritize revealing fragments
 		if( skipFragments || fragments.prev() === false ) {
-			if( availableRoutes().up ) {
+			if( availableRoutes().up && !( config.loop && indexv === 0 && getHorizontalSlides().length > 1 ) ) {
 				navigateUp({skipFragments});
 			}
 			else {
