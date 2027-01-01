@@ -85,8 +85,8 @@ export default class Overlay {
 
 		this.viewport.innerHTML =
 			`<header class="r-overlay-header">
-				<a class="r-overlay-header-button r-overlay-external" target="_blank" rel="noopener"><span class="icon"></span></a>
-				<button class="r-overlay-header-button r-overlay-close"><span class="icon"></span></button>
+				<a class="r-overlay-header-button r-overlay-external" aria-label="Open in a new tab" target="_blank" rel="noopener"><span class="icon"></span></a>
+				<button class="r-overlay-header-button r-overlay-close" aria-label="Close preview"><span class="icon"></span></button>
 			</header>
 			<div class="r-overlay-spinner"></div>
 			<div class="r-overlay-content">
