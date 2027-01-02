@@ -976,6 +976,21 @@
 					assert.strictEqual( document.querySelectorAll( '.reveal section audio[src]' ).length, 1, 'Audio source has been set' );
 				});
 
+				QUnit.test( 'only lazy media sources are reset on unload', function( assert ) {
+					const slide = document.createElement( 'section' );
+					slide.innerHTML = '<video><source data-src="movie.mp4"></video><audio><source src="song.mp3"></audio>';
+					const [ videoSource, audioSource ] = slide.querySelectorAll( 'source' );
+
+					Reveal.loadSlide( slide );
+					assert.strictEqual( videoSource.getAttribute( 'src' ), 'movie.mp4' );
+					Reveal.unloadSlide( slide );
+					assert.notOk( videoSource.hasAttribute( 'src' ) );
+					assert.strictEqual( videoSource.getAttribute( 'data-src' ), 'movie.mp4' );
+					assert.strictEqual( audioSource.getAttribute( 'src' ), 'song.mp3' );
+					Reveal.loadSlide( slide );
+					assert.strictEqual( videoSource.getAttribute( 'src' ), 'movie.mp4' );
+				});
+
 				QUnit.test( 'iframe with data-src', function( assert ) {
 					Reveal.slide( 0, 0 );
 					assert.strictEqual( document.querySelectorAll( '.reveal section iframe[src]' ).length, 0, 'Iframe source is not set' );

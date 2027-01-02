@@ -280,7 +280,7 @@ export default class SlideContent {
 		} );
 
 		// Reset lazy-loaded media elements with <source> children
-		queryAll( slide, 'video[data-lazy-loaded] source[src], audio source[src]' ).forEach( source => {
+		queryAll( slide, 'video source[data-lazy-loaded][src], audio source[data-lazy-loaded][src]' ).forEach( source => {
 			source.setAttribute( 'data-src', source.getAttribute( 'src' ) );
 			source.removeAttribute( 'src' );
 		} );
